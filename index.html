@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>로또 번호 생성기</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f3f4f6;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    .container {
+      margin-top: 60px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      padding: 32px 28px 28px;
+      max-width: 480px;
+      width: 100%;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 26px;
+      text-align: center;
+      color: #111827;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #6b7280;
+      font-size: 13px;
+      margin-bottom: 24px;
+    }
+
+    .timestamp {
+      font-size: 12px;
+      color: #9ca3af;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .numbers {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
+      min-height: 56px;
+    }
+
+    .ball {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: #f9fafb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: 600;
+      font-size: 18px;
+      color: #111827;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      border: 1px solid #e5e7eb;
+    }
+
+    /* 색상대별 로또 공 색 입히기 예시 */
+    .ball.yellow { background: #facc15; color: #111827; }
+    .ball.blue   { background: #3b82f6; color: #eff6ff; }
+    .ball.red    { background: #ef4444; color: #fef2f2; }
+    .ball.gray   { background: #6b7280; color: #f9fafb; }
+    .ball.green  { background: #22c55e; color: #f0fdf4; }
+
+    .btn-area {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      flex: 1;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 0.15s ease, transform 0.05s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-generate {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: white;
+      box-shadow: 0 4px 10px rgba(34, 197, 94, 0.35);
+    }
+
+    .btn-generate:hover {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(34, 197, 94, 0.45);
+    }
+
+    .btn-reset {
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .btn-reset:hover {
+      background: #d1d5db;
+    }
+
+    .history {
+      margin-top: 20px;
+      border-top: 1px solid #e5e7eb;
+      padding-top: 12px;
+      max-height: 220px;
+      overflow-y: auto;
+      font-size: 13px;
+      color: #4b5563;
+    }
+
+    .history-title {
+      font-weight: 600;
+      margin-bottom: 8px;
+      font-size: 13px;
+      color: #111827;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed #e5e7eb;
+    }
+
+    .history-time {
+      color: #9ca3af;
+      margin-left: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        margin: 24px 12px;
+        padding: 24px 18px 18px;
+      }
+      .ball {
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>로또 번호 생성기</h1>
+    <div class="subtitle">
+      1 ~ 45 중 중복 없이 6개 번호 자동 생성
+      <span class="badge">단순 참고용</span>
+    </div>
+    <div class="timestamp" id="timestamp">
+      <!-- 생성 시각 표시 -->
+    </div>
+
+    <div class="numbers" id="numbers">
+      <!-- 번호 공이 여기 표시됨 -->
+    </div>
+
+    <div class="btn-area">
+      <button class="btn-generate" onclick="generateLotto()">번호 생성</button>
+      <button class="btn-reset" onclick="resetLotto()">초기화</button>
+    </div>
+
+    <div class="history" id="history">
+      <div class="history-title">생성 기록</div>
+      <!-- 이전 기록 -->
+    </div>
+  </div>
+
+  <script>
+    // 숫자에 따라 공 색을 나누는 예시 (선택 사항)
+    function getBallColor(num) {
+      if (num <= 10) return "yellow";
+      if (num <= 20) return "blue";
+      if (num <= 30) return "red";
+      if (num <= 40) return "gray";
+      return "green";
+    }
+
+    function generateLottoNumbers() {
+      const numbers = [];
+      while (numbers.length < 6) {
+        const n = Math.floor(Math.random() * 45) + 1; // 1~45
+        if (!numbers.includes(n)) {
+          numbers.push(n);
+        }
+      }
+      // 오름차순 정렬
+      numbers.sort((a, b) => a - b);
+      return numbers;
+    }
+
+    function formatTime(date) {
+      const pad = (n) => String(n).padStart(2, "0");
+      const y = date.getFullYear();
+      const m = pad(date.getMonth() + 1);
+      const d = pad(date.getDate());
+      const hh = pad(date.getHours());
+      const mm = pad(date.getMinutes());
+      const ss = pad(date.getSeconds());
+      return `${y}-${m}-${d} ${hh}:${mm}:${ss}`;
+    }
+
+    function renderNumbers(numbers) {
+      const container = document.getElementById("numbers");
+      container.innerHTML = "";
+      numbers.forEach((n) => {
+        const ball = document.createElement("div");
+        ball.className = `ball ${getBallColor(n)}`;
+        ball.textContent = n;
+        container.appendChild(ball);
+      });
+    }
+
+    function addHistoryItem(numbers, timeStr) {
+      const history = document.getElementById("history");
+      const item = document.createElement("div");
+      item.className = "history-item";
+
+      const numsSpan = document.createElement("span");
+      numsSpan.textContent = numbers.join(", ");
+
+      const timeSpan = document.createElement("span");
+      timeSpan.className = "history-time";
+      timeSpan.textContent = timeStr;
+
+      item.appendChild(numsSpan);
+      item.appendChild(timeSpan);
+      history.appendChild(item);
+    }
+
+    function updateTimestamp(date) {
+      const ts = document.getElementById("timestamp");
+      ts.textContent = `마지막 생성 시각: ${formatTime(date)}`;
+    }
+
+    function generateLotto() {
+      const nums = generateLottoNumbers();
+      const now = new Date();
+      renderNumbers(nums);
+      updateTimestamp(now);
+      addHistoryItem(nums, formatTime(now));
+    }
+
+    function resetLotto() {
+      document.getElementById("numbers").innerHTML = "";
+      document.getElementById("timestamp").textContent = "";
+      const history = document.getElementById("history");
+      // 제목은 남기고, 나머지 기록 삭제
+      history.innerHTML = '<div class="history-title">생성 기록</div>';
+    }
+
+    // 페이지 열릴 때 사용자 현재 시각 기준으로 초기 표시 (옵션)
+    document.addEventListener("DOMContentLoaded", () => {
+      const now = new Date();
+      document.getElementById("timestamp").textContent =
+        `페이지 로드 시각: ${formatTime(now)}`;
+    });
+  </script>
+</body>
+</html>
